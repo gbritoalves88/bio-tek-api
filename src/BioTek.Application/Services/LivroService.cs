@@ -443,22 +443,35 @@ public class LivroService : ILivroService
             var paginasDelta = 0;
             var minutosDelta = 0;
 
-            // ✅ Página AUMENTOU (não só mudou)
+            // Quando o cliente envia página ou minuto, essa é a medida real
+            // da leitura. Alterar somente o total de páginas/duração não conta
+            // como leitura nova, mesmo que o percentual calculado aumente.
+            var possuiMedidaDePosicaoOuTotal =
+                request.PaginaAtual.HasValue ||
+                request.MinutoAtual.HasValue ||
+                request.TotalPaginas.HasValue ||
+                request.TotalMinutos.HasValue;
+
+            // Página aumentou: contabiliza apenas o delta positivo.
             if (request.PaginaAtual.HasValue && request.PaginaAtual.Value > paginaAnterior)
             {
                 teveMudanca = true;
                 paginasDelta = request.PaginaAtual.Value - paginaAnterior;
             }
 
-            // ✅ Minuto AUMENTOU
+            // Minuto do audiobook aumentou: contabiliza apenas o delta positivo.
             if (request.MinutoAtual.HasValue && request.MinutoAtual.Value > minutoAnterior)
             {
                 teveMudanca = true;
                 minutosDelta = request.MinutoAtual.Value - minutoAnterior;
             }
 
-            // ✅ % AUMENTOU (pra frente)
-            if (request.Progresso.HasValue && request.Progresso.Value > (progressoAnterior ?? 0))
+            // EPUB/manual por percentual: usa o percentual como medida somente
+            // quando página/minuto não foi enviado na mesma atualização.
+            // Retrocessos continuam salvando a posição, mas não contam atividade.
+            if (!possuiMedidaDePosicaoOuTotal &&
+                request.Progresso.HasValue &&
+                request.Progresso.Value > (progressoAnterior ?? 0))
             {
                 teveMudanca = true;
             }
@@ -491,7 +504,10 @@ public class LivroService : ILivroService
             deveRegistrar = true;
             mensagem = request.Pausado.Value ? "Pausou a leitura" : "Retomou a leitura";
         }
-        else if (progressoAtual.HasValue && progressoAnterior != progressoAtual)
+        // Só publica marcos quando a posição realmente avançou.
+        // Retroceder para 25%, 50%, 75% ou 100% não é um avanço.
+        else if (progressoAtual.HasValue &&
+                 progressoAtual.Value > (progressoAnterior ?? 0))
         {
             var marco = progressoAtual.Value;
             if (marco == 25 || marco == 50 || marco == 75 || marco == 100)

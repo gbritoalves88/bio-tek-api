@@ -443,22 +443,31 @@ public class LivroService : ILivroService
             var paginasDelta = 0;
             var minutosDelta = 0;
 
-            // ✅ Página AUMENTOU (não só mudou)
+            // Quando o cliente envia página ou minuto, essa é a medida real
+            // da leitura. Alterar somente o total de páginas/duração não conta
+            // como leitura nova, mesmo que o percentual calculado aumente.
+            var possuiPosicaoAbsoluta = request.PaginaAtual.HasValue || request.MinutoAtual.HasValue;
+
+            // Página aumentou: contabiliza apenas o delta positivo.
             if (request.PaginaAtual.HasValue && request.PaginaAtual.Value > paginaAnterior)
             {
                 teveMudanca = true;
                 paginasDelta = request.PaginaAtual.Value - paginaAnterior;
             }
 
-            // ✅ Minuto AUMENTOU
+            // Minuto do audiobook aumentou: contabiliza apenas o delta positivo.
             if (request.MinutoAtual.HasValue && request.MinutoAtual.Value > minutoAnterior)
             {
                 teveMudanca = true;
                 minutosDelta = request.MinutoAtual.Value - minutoAnterior;
             }
 
-            // ✅ % AUMENTOU (pra frente)
-            if (request.Progresso.HasValue && request.Progresso.Value > (progressoAnterior ?? 0))
+            // EPUB/manual por percentual: usa o percentual como medida somente
+            // quando página/minuto não foi enviado na mesma atualização.
+            // Retrocessos continuam salvando a posição, mas não contam atividade.
+            if (!possuiPosicaoAbsoluta &&
+                request.Progresso.HasValue &&
+                request.Progresso.Value > (progressoAnterior ?? 0))
             {
                 teveMudanca = true;
             }

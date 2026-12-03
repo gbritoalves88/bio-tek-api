@@ -491,7 +491,10 @@ public class LivroService : ILivroService
             deveRegistrar = true;
             mensagem = request.Pausado.Value ? "Pausou a leitura" : "Retomou a leitura";
         }
-        else if (progressoAtual.HasValue && progressoAnterior != progressoAtual)
+        // Só publica marcos quando a posição realmente avançou.
+        // Retroceder para 25%, 50%, 75% ou 100% não é um avanço.
+        else if (progressoAtual.HasValue &&
+                 progressoAtual.Value > (progressoAnterior ?? 0))
         {
             var marco = progressoAtual.Value;
             if (marco == 25 || marco == 50 || marco == 75 || marco == 100)

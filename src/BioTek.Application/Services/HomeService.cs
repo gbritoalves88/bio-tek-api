@@ -34,6 +34,7 @@ public class HomeService : IHomeService
         _logger = logger;
     }
 
+   
     public async Task<object> GetDashboardAsync(string usuarioId)
     {
         // Verifica se usuário está ativo
@@ -127,6 +128,7 @@ public class HomeService : IHomeService
             {
                 var livro = livrosRecomendados.FirstOrDefault(l => l.Id == item.LivroId);
                 if (livro == null) return null;
+
                 return new
                 {
                     livro.Id,
@@ -163,6 +165,7 @@ public class HomeService : IHomeService
                 l.Imagem,
                 l.Tipo,
                 l.Progresso,
+                l.Cfi, // Posição exata do EPUB
                 l.PaginaAtual,
                 l.TotalPaginas,
                 l.MinutoAtual,
@@ -195,6 +198,7 @@ public class HomeService : IHomeService
                 livroAtual.Status,
                 livroAtual.Progresso,
                 livroAtual.PaginaAtual,
+                livroAtual.Cfi, // NOVO: posição exata do EPUB
                 livroAtual.Pausado,
                 livroAtual.UltimaLeitura,
                 livroAtual.MinutoAtual,

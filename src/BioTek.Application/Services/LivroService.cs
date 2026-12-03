@@ -446,7 +446,11 @@ public class LivroService : ILivroService
             // Quando o cliente envia página ou minuto, essa é a medida real
             // da leitura. Alterar somente o total de páginas/duração não conta
             // como leitura nova, mesmo que o percentual calculado aumente.
-            var possuiPosicaoAbsoluta = request.PaginaAtual.HasValue || request.MinutoAtual.HasValue;
+            var possuiMedidaDePosicaoOuTotal =
+                request.PaginaAtual.HasValue ||
+                request.MinutoAtual.HasValue ||
+                request.TotalPaginas.HasValue ||
+                request.TotalMinutos.HasValue;
 
             // Página aumentou: contabiliza apenas o delta positivo.
             if (request.PaginaAtual.HasValue && request.PaginaAtual.Value > paginaAnterior)
@@ -465,7 +469,7 @@ public class LivroService : ILivroService
             // EPUB/manual por percentual: usa o percentual como medida somente
             // quando página/minuto não foi enviado na mesma atualização.
             // Retrocessos continuam salvando a posição, mas não contam atividade.
-            if (!possuiPosicaoAbsoluta &&
+            if (!possuiMedidaDePosicaoOuTotal &&
                 request.Progresso.HasValue &&
                 request.Progresso.Value > (progressoAnterior ?? 0))
             {
